@@ -10,8 +10,7 @@ from pathlib import Path
 import numpy as np
 import joblib
 
-MODEL_PATH = Path(__file__).parent / "model.pth"
-HGB_PATH = Path(__file__).parent / "intent_hgb.joblib"
+MODEL_PATH = Path(__file__).parent / "model.pkl"
 HORIZON_KEYS = ["bbox_500ms", "bbox_1000ms", "bbox_1500ms", "bbox_2000ms"]
 HORIZONS_FRAMES = [8, 15, 23, 30]
 
@@ -41,18 +40,24 @@ class CrossingModel(nn.Module):
         traj_res = self.traj_head(h)
         return logits_intent, traj_res
 
+_cached_data = None
 _cached_model = None
 _cached_hgb = None
 
 def _load_models():
-    global _cached_model, _cached_hgb
+    global _cached_model, _cached_hgb, _cached_data
+    if _cached_data is None:
+        _cached_data = joblib.load(MODEL_PATH)
+        
     if _cached_model is None:
         model = CrossingModel()
-        model.load_state_dict(torch.load(MODEL_PATH, map_location="cpu", weights_only=True))
+        model.load_state_dict(_cached_data['nn_state_dict'])
         model.eval()
         _cached_model = model
+        
     if _cached_hgb is None:
-        _cached_hgb = joblib.load(HGB_PATH)
+        _cached_hgb = _cached_data['hgb_model']
+        
     return _cached_model, _cached_hgb
 
 def predict(request: dict) -> dict:

@@ -15,7 +15,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy prediction logic and trained weights
 COPY predict.py grade.py ./
-COPY model.pth intent_hgb.joblib ./
+COPY model.pkl ./
 
 # Grader invokes: python grade.py <input.parquet> <output.csv>
 ENTRYPOINT ["python", "grade.py"]
